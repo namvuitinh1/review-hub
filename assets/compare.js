@@ -153,7 +153,7 @@ export function mountCompare(host, o) {
     key(e) {
       if (e.key === ' ') { e.preventDefault(); togglePlay(); return true; }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const n = e.key === 'ArrowLeft' ? -1 : 1; pauseAll(); seekSide(A, (Math.round(A.video.currentTime * FPS) + n) / FPS + 0.0001); if (!locked) seekSide(B, (Math.round(B.video.currentTime * FPS) + n) / FPS + 0.0001, false); return true; }
-      if (e.key === 'Escape') { o.onClose(); return true; }
+      if (e.key === 'Escape') { if (document.fullscreenElement || document.querySelector('.rv-fakefs')) return true; o.onClose(); return true; }
       return false;
     },
     destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); pauseAll(); host.replaceChildren(); }

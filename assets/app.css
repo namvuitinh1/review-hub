@@ -287,6 +287,13 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 @keyframes quick-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rv-pin.drop, .rv-quick.pop { animation: none; } }
 
+/* ---------- toàn màn hình ---------- */
+.rv-main:fullscreen, .cmp:fullscreen { background: var(--paper); padding: 16px 24px; box-sizing: border-box; }
+.rv-main:-webkit-full-screen, .cmp:-webkit-full-screen { background: var(--paper); width: 100%; height: 100%; }
+.rv-fakefs .rv-main:not([hidden]), .rv-fakefs .cmp:not([hidden]) { position: fixed; inset: 0; z-index: 90; background: var(--paper); padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.rv-isfs .rv-tip { display: none; }
+.rv-isfs .rv-stagebox { flex: 1 1 auto; }
+
 /* ---------- so sánh phiên bản ---------- */
 .rv-cmp-btn[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .rv.is-admin .rv-cmp-btn:not([aria-pressed="true"]) { background: transparent; border-color: rgba(255,255,255,.3); color: #fff; }

@@ -78,12 +78,14 @@ export function mountReview(root, ctx) {
   const popTime = h('span', { class: 'rv-pop-time' });
   const tlPop = h('div', { class: 'rv-tl-pop', hidden: true }, popCv, popTime);
   const tl = h('div', { class: 'rv-tl', role: 'slider', 'aria-label': 'Thanh tua', tabindex: '0' }, stripCv, h('div', { class: 'rv-tl-track' }), tlProg, tlMarks, tlHead, tlPop);
+  let fsBtn = null;
   const controls = h('div', { class: 'rv-ctrl' }, tl,
     h('div', { class: 'rv-ctrl-row' },
       h('button', { class: 'rv-icon', 'aria-label': 'Lùi 1 khung hình', title: 'Lùi 1 khung (←)', onclick: () => step(-1), html: icon('prev') }),
       playBtn,
       h('button', { class: 'rv-icon', 'aria-label': 'Tiến 1 khung hình', title: 'Tiến 1 khung (→)', onclick: () => step(1), html: icon('next') }),
       timeEl, frameEl, h('span', { class: 'grow' }), speed, muteBtn,
+      (fsBtn = h('button', { class: 'rv-icon', title: 'Toàn màn hình (F)', 'aria-label': 'Toàn màn hình', onclick: () => toggleFs(), html: icon('expand') })),
       h('button', { class: 'rv-icon rv-help', title: 'Mẹo và phím tắt', 'aria-label': 'Mẹo và phím tắt', onclick: () => { tip.hidden = !tip.hidden; layout(); } }, '?')));
 
   // Thanh mẹo tự hiện cho tới khi người xem đã 3 lần vào trang VÀ để nhận xét; sau đó thu vào nút "?".
@@ -184,7 +186,7 @@ export function mountReview(root, ctx) {
     const box = stageBox.getBoundingClientRect();
     const META_H = 24;   // chừa chỗ cho nhãn phía trên khung
     let maxH = box.height - META_H, maxW = box.width;
-    if (isSmall()) maxH = Math.min(window.innerHeight * 0.62, 640);
+    if (isSmall() && !stageBox.closest('.rv-isfs')) maxH = Math.min(window.innerHeight * 0.62, 640);
     if (maxW <= 0 || maxH <= 0) return;
     let w = maxW, hgt = w * vh / vw;
     if (hgt > maxH) { hgt = maxH; w = hgt * vw / vh; }
@@ -928,11 +930,38 @@ export function mountReview(root, ctx) {
     renderAll();
   }
 
+  /* ---------- toàn màn hình ----------
+     Đưa cả khung video + thanh tua + nút vào toàn màn hình (không chỉ thẻ video), để vẫn ghim, vẽ, nhận xét được.
+     Máy không hỗ trợ (iPhone) thì giả lập: phủ kín cửa sổ bằng CSS. */
+  let fakeFs = false;
+  const fsTarget = () => (CMP ? cmpHost : main);
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function isFs() { return !!fsEl() || fakeFs; }
+  function toggleFs(on = !isFs()) {
+    const el = fsTarget();
+    if (on) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(el)).catch(() => setFake(true)); else setFake(true);
+    } else if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else setFake(false);
+  }
+  function setFake(v) { fakeFs = v; page.classList.toggle('rv-fakefs', v); syncFs(); }
+  function syncFs() {
+    const on = isFs();
+    page.classList.toggle('rv-isfs', on);
+    if (fsBtn) { fsBtn.innerHTML = icon(on ? 'shrink' : 'expand'); fsBtn.title = on ? 'Thoát toàn màn hình (F / Esc)' : 'Toàn màn hình (F)'; fsBtn.setAttribute('aria-label', on ? 'Thoát toàn màn hình' : 'Toàn màn hình'); }
+    requestAnimationFrame(() => layout());
+  }
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+
   /* ---------- phím tắt ---------- */
   function onKey(e) {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
     if (document.querySelector('.rh-modal')) return;
+    if (e.key === 'f' || e.key === 'F') { if (!e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFs(); return; } }
+    if (e.key === 'Escape' && fakeFs && !S.draft) { setFake(false); return; }
     if (CMP) { CMP.key(e); return; }
     if (e.key === ' ') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(video.currentTime - 1) : step(-1); }
@@ -971,6 +1000,8 @@ export function mountReview(root, ctx) {
 
   return {
     destroy() {
+      if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      document.removeEventListener('fullscreenchange', syncFs); document.removeEventListener('webkitfullscreenchange', syncFs);
       CMP && CMP.destroy();
       unwatch(); unwatchNotes(); unpresence(); ro.disconnect(); cancelAnimationFrame(raf);
       document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
