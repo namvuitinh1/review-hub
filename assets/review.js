@@ -184,7 +184,7 @@ export function mountReview(root, ctx) {
   function layout() {
     const vw = video.videoWidth || 9, vh = video.videoHeight || 16;
     const box = stageBox.getBoundingClientRect();
-    const META_H = 24;   // chừa chỗ cho nhãn phía trên khung
+    const META_H = main.classList.contains('rv-watch') ? 0 : 24;   // chừa chỗ cho nhãn phía trên khung (chế độ xem toàn màn hình thì không)
     let maxH = box.height - META_H, maxW = box.width;
     if (isSmall() && !stageBox.closest('.rv-isfs')) maxH = Math.min(window.innerHeight * 0.62, 640);
     if (maxW <= 0 || maxH <= 0) return;
@@ -459,6 +459,7 @@ export function mountReview(root, ctx) {
   /* ---------- chuột / chạm trên khung hình ---------- */
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (main.classList.contains('rv-watch')) { e.preventDefault(); togglePlay(); poke(); return; }   // xem toàn màn hình: bấm video = phát/dừng như YouTube
     const p = norm(e);
     e.preventDefault();
     if (S.tool === 'cursor') {
@@ -930,9 +931,18 @@ export function mountReview(root, ctx) {
     renderAll();
   }
 
-  /* ---------- toàn màn hình ----------
-     Đưa cả khung video + thanh tua + nút vào toàn màn hình (không chỉ thẻ video), để vẫn ghim, vẽ, nhận xét được.
-     Máy không hỗ trợ (iPhone) thì giả lập: phủ kín cửa sổ bằng CSS. */
+  /* ---------- toàn màn hình: chế độ chỉ để XEM (kiểu YouTube) ----------
+     Nền đen, video vừa khít màn hình (ngang hay dọc đều được), thanh tua + nút nằm đè ở đáy và tự ẩn khi đang phát.
+     Ẩn ghim, nét vẽ, công cụ vẽ; bấm vào video = phát/dừng.
+     Đang so sánh thì phóng to cả 2 bản như cũ. Máy không hỗ trợ (iPhone) thì phủ kín cửa sổ bằng CSS. */
+  let idleT = 0;
+  function poke() {
+    main.classList.remove('idle'); clearTimeout(idleT);
+    if (main.classList.contains('rv-watch') && !video.paused) idleT = setTimeout(() => main.classList.add('idle'), 2500);
+  }
+  main.addEventListener('pointermove', poke);
+  video.addEventListener('play', poke);
+  video.addEventListener('pause', poke);
   let fakeFs = false;
   const fsTarget = () => (CMP ? cmpHost : main);
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -949,6 +959,9 @@ export function mountReview(root, ctx) {
   function syncFs() {
     const on = isFs();
     page.classList.toggle('rv-isfs', on);
+    const watch = on && !CMP;
+    if (watch && S.draft) cancelDraft();
+    main.classList.toggle('rv-watch', watch); poke();
     if (fsBtn) { fsBtn.innerHTML = icon(on ? 'shrink' : 'expand'); fsBtn.title = on ? 'Thoát toàn màn hình (F / Esc)' : 'Toàn màn hình (F)'; fsBtn.setAttribute('aria-label', on ? 'Thoát toàn màn hình' : 'Toàn màn hình'); }
     requestAnimationFrame(() => layout());
   }
@@ -963,12 +976,13 @@ export function mountReview(root, ctx) {
     if (e.key === 'f' || e.key === 'F') { if (!e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFs(); return; } }
     if (e.key === 'Escape' && fakeFs && !S.draft) { setFake(false); return; }
     if (CMP) { CMP.key(e); return; }
+    if (main.classList.contains('rv-watch')) poke();
     if (e.key === ' ') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(video.currentTime - 1) : step(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? seek(video.currentTime + 1) : step(1); }
     else if (e.key === 'Escape') { if (S.draft) cancelDraft(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoShape(); }
-    else if (!e.ctrlKey && !e.metaKey && !e.altKey && TOOL_KEYS[e.key.toLowerCase()]) setTool(TOOL_KEYS[e.key.toLowerCase()]);
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey && TOOL_KEYS[e.key.toLowerCase()] && !main.classList.contains('rv-watch')) setTool(TOOL_KEYS[e.key.toLowerCase()]);
   }
   document.addEventListener('keydown', onKey);
   const onResize = () => layout();

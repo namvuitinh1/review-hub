@@ -36,6 +36,9 @@ export function mountCompare(host, o) {
     P.tl.addEventListener('pointerup', () => { scrub = false; });
     P.video.addEventListener('loadedmetadata', () => {
       P.loading.hidden = true; layout(P); renderMarks(P); draw(P);
+      // cả 2 bản đều là video ngang: trên màn hẹp xếp trên/dưới thay vì cạnh nhau
+      const land = v => v.videoWidth > v.videoHeight;
+      grid.classList.toggle('land', land(A.video) && land(B.video));
       const src = P.video.currentSrc || P.video.src; P.meta.textContent = fmtMeta(P.video);
       videoFps(src).then(f => { if ((P.video.currentSrc || P.video.src) === src) P.meta.textContent = fmtMeta(P.video, f); });
     });
@@ -50,7 +53,8 @@ export function mountCompare(host, o) {
   const hearBtn = h('button', { class: 'rh-btn sm ghost', onclick: () => { hearB = !hearB; applyAudio(); } });
   const bar = h('div', { class: 'cmp-bar' }, playBtn, lockBtn, status, h('span', { class: 'grow' }), hearBtn,
     h('button', { class: 'rh-btn sm ghost', onclick: () => o.onClose() }, 'Thoát so sánh'));
-  host.replaceChildren(h('div', { class: 'cmp-grid' }, A.el, B.el), bar);
+  const grid = h('div', { class: 'cmp-grid' }, A.el, B.el);
+  host.replaceChildren(grid, bar);
 
   function setVer(P, i) {
     P.idx = i; P.ver = versions[i]; P.sel = null; P.loading.hidden = false; P.loading.textContent = 'Đang tải video…';

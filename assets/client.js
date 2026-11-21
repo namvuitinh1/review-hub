@@ -125,7 +125,7 @@ function renderProject(token, isAdmin) {
     const q = `p=${encodeURIComponent(token)}&v=${encodeURIComponent(v.id)}${isAdmin ? '&admin=1' : ''}`;
     return h('a', { class: 'vcard', href: '?' + q, onclick: (e) => { e.preventDefault(); go(q); } },
       h('div', { class: 'vcard-thumb' },
-        th ? h('img', { src: th, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : null,
+        th ? h('img', { src: th, alt: '', loading: 'lazy', onerror: (e) => e.target.remove(), onload: (e) => { const i = e.target; if (i.naturalWidth > i.naturalHeight) i.parentElement.classList.add('land'); } }) : null,
         h('span', { class: 'vcard-fallback' }, v.name),
         h('span', { class: 'vcard-ver' + (isNew ? ' new' : '') }, `v${v.versions.length}` + (isNew ? ' · mới' : ''))),
       h('div', { class: 'vcard-body' },

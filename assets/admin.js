@@ -98,7 +98,7 @@ function videoRow(p, v) {
   const th = api.thumbUrl(last);
   const open = (i) => `index.html?p=${encodeURIComponent(p.token)}&v=${encodeURIComponent(v.id)}&ver=${i + 1}&admin=1`;
   return h('div', { class: 'ad-row' },
-    h('div', { class: 'ad-thumb' }, th ? h('img', { src: th, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : null),
+    h('div', { class: 'ad-thumb' }, th ? h('img', { src: th, alt: '', loading: 'lazy', onerror: (e) => e.target.remove(), onload: (e) => { const i = e.target; if (i.naturalWidth > i.naturalHeight) i.parentElement.classList.add('land'); } }) : null),
     h('div', { class: 'ad-name' },
       h('a', { href: open(v.versions.length - 1) }, v.name),
       h('span', { class: 'rh-note' }, 'Thư mục: ' + p.name + ' / ' + (v.id.startsWith('file:') ? last.name : v.name))),
