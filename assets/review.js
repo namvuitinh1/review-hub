@@ -142,11 +142,12 @@ export function mountReview(root, ctx) {
   const userChip = h('button', { class: 'rh-user', title: 'Đổi tên', onclick: async () => {
     if (ADMIN) { const n = await askName(store.get('rh-admin-name') || '', 'Tên hiển thị của bên dựng', 'rh-admin-name'); if (n) renderUser(); return; }
     const n = await askName(me().name, ctx.project.name); if (n) { renderUser(); renderList(); } } });
-  let cmpBtn = null, CMP = null;
+  let cmpBtn = null, CMP = null, dlBtn = null;
   const top = h('header', { class: 'rh-top rv-top' },
     h('button', { class: 'rh-back', onclick: () => ctx.onBack(), 'aria-label': 'Về danh sách video', html: icon('back') }),
     h('div', { class: 'rv-title' }, h('span', { class: 'rv-proj' }, ctx.project.name), h('span', { class: 'rv-vname' }, ctx.video.name)),
     verSeg,
+    (dlBtn = h('button', { class: 'rh-btn sm rv-dl-btn', type: 'button', onclick: () => download(), html: icon('download', 16) + ' <span class="rv-dl-t">Tải v' + (S.vi + 1) + '</span>' })),
     versions.length > 1 ? (cmpBtn = h('button', { class: 'rh-btn sm ghost rv-cmp-btn', 'aria-pressed': 'false', title: 'Xem 2 phiên bản cạnh nhau', onclick: () => (CMP ? closeCompare() : openCompare()), html: icon('compare', 16) + ' So sánh' })) : null,
     h('span', { class: 'grow' }),
     ADMIN ? h('span', { class: 'rh-pill light' }, 'Quản lý') : null,
@@ -840,6 +841,23 @@ export function mountReview(root, ctx) {
     } finally { copyImgBtn.disabled = false; copyImgBtn.innerHTML = old; }
   }
 
+  /* ---------- tải video về máy ----------
+     Dùng bản đã tải sẵn trong trình duyệt (không tốn thêm lượt tải Drive); nếu chưa có thì tải một lần rồi lưu.
+     Tên file: "<tên video> - v2.mp4". */
+  function dlLabel() { if (dlBtn) { dlBtn.querySelector('.rv-dl-t').textContent = 'Tải v' + (S.vi + 1); dlBtn.title = `Tải phiên bản v${S.vi + 1} về máy`; } }
+  async function download() {
+    const ver = cur(), n = S.vi + 1;
+    const ext = ((ver.name || '').match(/\.[a-z0-9]{2,5}$/i) || ['.mp4'])[0];
+    const fname = `${ctx.video.name} - v${n}${ext}`.replace(/[\\/:*?"<>|]+/g, '-');
+    const t = dlBtn.querySelector('.rv-dl-t'); dlBtn.disabled = true;
+    try {
+      const url = await verUrl(ver, (pct) => { t.textContent = `Đang tải ${pct}%`; });
+      const a = h('a', { href: url, download: fname }); document.body.append(a); a.click(); a.remove();
+      toast(`Đã tải ${fname}`, 'ok');
+    } catch { toast('Không tải được video này', 'err'); }
+    finally { dlBtn.disabled = false; dlLabel(); }
+  }
+
   /* ---------- so sánh phiên bản ---------- */
   function openCompare() {
     if (S.draft) cancelDraft();
@@ -925,7 +943,7 @@ export function mountReview(root, ctx) {
     const poster = api.thumbUrl(cur());
     if (poster) video.poster = poster; else video.removeAttribute('poster');
     TH.job++; TH.src = ''; TH.n = 0; TH.list = []; tl.classList.remove('has-strip'); stripCv.getContext('2d').clearRect(0, 0, stripCv.width, stripCv.height);
-    loadVideo(cur());
+    loadVideo(cur()); dlLabel();
     if (t != null) video.addEventListener('loadedmetadata', () => seek(t), { once: true });
     ctx.onVersion && ctx.onVersion(i);
     renderAll();

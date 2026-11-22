@@ -317,6 +317,11 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 .ad-thumb.land { width: 96px; height: 54px; }
 .ad-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+/* nút tải video: nút nổi bật duy nhất ở thanh trên (đỏ = hành động mang file đi) */
+.rv-dl-btn { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; box-shadow: 0 2px 4px rgba(217,43,31,.2), 0 8px 18px -8px rgba(217,43,31,.6); }
+.rv-dl-btn:hover { background: #C0241A; border-color: #C0241A; }
+.rv-dl-btn:disabled { opacity: .85; cursor: progress; }
+
 /* ---------- so sánh phiên bản ---------- */
 .rv-cmp-btn[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .rv.is-admin .rv-cmp-btn:not([aria-pressed="true"]) { background: transparent; border-color: rgba(255,255,255,.3); color: #fff; }
@@ -445,7 +450,8 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
   .vcard-thumb.land { flex-basis: 150px; }
   .rv-top::after { content: ''; flex-basis: 100%; order: 4; }
   .rv-vers { flex: 1 1 0; width: auto; }
-  .rv-cmp-btn { order: 6; }
+  .rv-dl-btn { order: 6; }
+  .rv-cmp-btn { order: 7; }
   .cmp-time span { display: none; }
   .cmp-head { flex-wrap: wrap; gap: 6px; }
   .rv-stagewrap { flex-direction: column; gap: 8px; }
