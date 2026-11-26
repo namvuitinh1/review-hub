@@ -1,6 +1,6 @@
 // Trang quản lý: chỉ người có mật khẩu.
 import { api, DEMO } from './api.js';
-import { brand, h, icon, ago, toast, store, themeToggle } from './ui.js';
+import { swReady, brand, h, icon, ago, toast, store, themeToggle } from './ui.js';
 
 const app = document.getElementById('app');
 const base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
@@ -111,3 +111,6 @@ function videoRow(p, v) {
 }
 
 load();
+
+// Bật service worker sớm để video phát được trong lúc đang tải
+swReady();

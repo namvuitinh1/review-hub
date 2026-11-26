@@ -1,7 +1,7 @@
 // Màn hình review: phát video, ghim nhận xét lên khung hình, vẽ, sửa/xoá, phiên bản.
 import { api, cfg } from './api.js';
 import { mountCompare } from './compare.js';
-import { videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js';
+import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js';
 
 const COLORS = ['#FFD43B', '#D92B1F', '#1B56F8', '#FFFFFF', '#111014'];
 const TOOLS = [
@@ -77,7 +77,8 @@ export function mountReview(root, ctx) {
   const popCv = h('canvas', { class: 'rv-pop-img' });
   const popTime = h('span', { class: 'rv-pop-time' });
   const tlPop = h('div', { class: 'rv-tl-pop', hidden: true }, popCv, popTime);
-  const tl = h('div', { class: 'rv-tl', role: 'slider', 'aria-label': 'Thanh tua', tabindex: '0' }, stripCv, h('div', { class: 'rv-tl-track' }), tlProg, tlMarks, tlHead, tlPop);
+  const tlLoad = h('div', { class: 'rv-tl-load' });   // phần video đã tải về (như thanh xám của YouTube)
+  const tl = h('div', { class: 'rv-tl', role: 'slider', 'aria-label': 'Thanh tua', tabindex: '0' }, stripCv, h('div', { class: 'rv-tl-track' }), tlLoad, tlProg, tlMarks, tlHead, tlPop);
   let fsBtn = null;
   const controls = h('div', { class: 'rv-ctrl' }, tl,
     h('div', { class: 'rv-ctrl-row' },
@@ -578,6 +579,7 @@ export function mountReview(root, ctx) {
   async function buildThumbs() {
     const src = video.currentSrc || video.src, d = video.duration;
     if (!src || !isFinite(d) || !d || TH.src === src) return;
+    if (!fullyLoaded(cur())) return;   // đang phát-trong-lúc-tải: đợi tải xong mới dựng dải hình (khỏi phải chờ từng chỗ)
     const job = ++TH.job; TH.src = src;
     TH.ar = (video.videoWidth / video.videoHeight) || 16 / 9;
     TH.n = Math.max(8, Math.min(COARSE ? 30 : 60, Math.round(d * 2)));
@@ -851,7 +853,7 @@ export function mountReview(root, ctx) {
     const fname = `${ctx.video.name} - v${n}${ext}`.replace(/[\\/:*?"<>|]+/g, '-');
     const t = dlBtn.querySelector('.rv-dl-t'); dlBtn.disabled = true;
     try {
-      const url = await verUrl(ver, (pct) => { t.textContent = `Đang tải ${pct}%`; });
+      const url = await verUrl(ver, (pct) => { t.textContent = `Đang tải ${pct}%`; }, { full: true });
       const a = h('a', { href: url, download: fname }); document.body.append(a); a.click(); a.remove();
       toast(`Đã tải ${fname}`, 'ok');
     } catch { toast('Không tải được video này', 'err'); }
@@ -877,7 +879,20 @@ export function mountReview(root, ctx) {
   }
   // Lấy link phát của một phiên bản: dùng lại bản đã tải trong phiên, nếu chưa có thì tải về máy một lần.
   const inflight = new Map();
-  function verUrl(ver, onProg) {
+  async function verUrl(ver, onProg, opt = {}) {
+    const url = api.videoUrl(ver);
+    if (blobCache.has(ver.id)) return blobCache.get(ver.id);
+    if (/^https?:/.test(url) && !noStream && await swReady()) {
+      const su = streamUrl(ver, url);
+      if (!opt.full) return su;                                   // so sánh: phát luôn
+      const off = streamBus && ((h0) => (streamBus.addEventListener('message', h0), () => streamBus.removeEventListener('message', h0)))((ev) => {
+        const m = ev.data || {}; if (m.id === ver.id && m.total && onProg) onProg(Math.floor(m.got / m.total * 100)); });
+      try { const blob = await (await fetch(su + '&full=1')).blob(); const obj = URL.createObjectURL(blob); blobCache.set(ver.id, obj); return obj; }
+      finally { off && off(); }
+    }
+    return verUrlOld(ver, onProg);
+  }
+  function verUrlOld(ver, onProg) {
     const url = api.videoUrl(ver);
     if (blobCache.has(ver.id)) return Promise.resolve(blobCache.get(ver.id));
     if (!/^https?:/.test(url)) return Promise.resolve(url);
@@ -898,11 +913,40 @@ export function mountReview(root, ctx) {
   // (tua liên tục kiểu stream làm Google tưởng là truy cập tự động và chặn tạm thời mạng của người xem).
   const blobCache = new Map();   // fileId -> objectURL (trong phiên này)
   let loadCtl = null;
+  // Phát trong lúc tải: trình duyệt có service worker thì phát ngay từ phần đã về, vẫn chỉ tải 1 lượt.
+  // Không có (hoặc lỗi) thì quay về cách cũ: tải hết rồi mới phát.
+  const DL = new Map();   // ver.id -> { got, total, done }
+  let noStream = false;
+  if (streamBus) streamBus.onmessage = (ev) => {
+    const m = ev.data || {}; if (!m.id) return;
+    if (m.error) { DL.set(m.id, { err: true }); if (m.id === cur().id && video.src.includes('__stream/')) fallback(); return; }
+    const prev = DL.get(m.id); if (prev && prev.done && !m.done) return;
+    DL.set(m.id, { got: m.got, total: m.total, done: !!m.done });
+    if (m.id === cur().id) { paintLoad(); if (m.done) buildThumbs(); }
+  };
+  function paintLoad() {
+    const d = DL.get(cur().id);
+    const f = d && d.total ? Math.min(1, d.got / d.total) : 0;
+    tlLoad.style.width = f * 100 + '%';
+    tlLoad.title = d && !d.done ? `Đã tải ${Math.floor(f * 100)}%` : '';
+    tl.classList.toggle('is-loading', !!d && !d.done);
+  }
+  function fallback() { noStream = true; const t = video.currentTime; loadVideo(cur()).then(() => { if (t) video.currentTime = t; }); }
+  video.addEventListener('error', () => { if (video.src.includes('__stream/') && !noStream) fallback(); });
+  const streaming = (ver) => video.src.includes('__stream/' + encodeURIComponent(ver.id));
+  const fullyLoaded = (ver) => !streaming(ver) || (DL.get(ver.id) || {}).done;
+
   async function loadVideo(ver) {
     if (loadCtl) loadCtl.abort();
     const url = api.videoUrl(ver);
-    if (blobCache.has(ver.id)) { video.src = blobCache.get(ver.id); return; }
-    if (!/^https?:/.test(url)) { video.src = url; return; }   // chế độ demo: file cục bộ
+    paintLoad();
+    if (blobCache.has(ver.id)) { video.src = blobCache.get(ver.id); DL.set(ver.id, { done: true, got: 1, total: 1 }); paintLoad(); return; }
+    if (!/^https?:/.test(url)) { video.src = url; return; }   // file cục bộ
+    if (!noStream && await swReady()) {
+      loading.hidden = false; loading.textContent = 'Đang mở video…';
+      video.src = streamUrl(ver, url);
+      return;
+    }
     const ctl = loadCtl = new AbortController();
     loading.hidden = false; loading.textContent = 'Đang tải video…';
     try {

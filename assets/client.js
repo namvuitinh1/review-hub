@@ -1,6 +1,6 @@
 // Trang khách: ?p=MÃ_DỰ_ÁN  → danh sách video;  &v=VIDEO&ver=SỐ → màn hình review.
 import { api, DEMO } from './api.js';
-import { brand, h, icon, ago, initials, toast, me, askName, store, adminPw, themeToggle } from './ui.js';
+import { swReady, brand, h, icon, ago, initials, toast, me, askName, store, adminPw, themeToggle } from './ui.js';
 import { mountReview } from './review.js';
 
 const app = document.getElementById('app');
@@ -149,3 +149,6 @@ function demoBar() {
 }
 
 route();
+
+// Bật service worker sớm để video phát được trong lúc đang tải
+swReady();

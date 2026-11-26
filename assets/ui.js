@@ -239,3 +239,22 @@ export function fmtMeta(v, fps) {
   if (!v.videoWidth) return '';
   return `${v.videoWidth} × ${v.videoHeight}` + (fps ? ' · ' + fmtFps(fps) : '');
 }
+
+
+/* ---------- phát trong lúc tải (service worker sw.js) ---------- */
+let swP = null;
+export function swReady() {
+  if (swP) return swP;
+  if (!('serviceWorker' in navigator)) return (swP = Promise.resolve(false));
+  swP = new Promise((ok) => {
+    navigator.serviceWorker.register('sw.js').catch(() => ok(false));
+    if (navigator.serviceWorker.controller) return ok(true);
+    const t = setTimeout(() => ok(!!navigator.serviceWorker.controller), 2500);
+    navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(t); ok(true); }, { once: true });
+  });
+  return swP;
+}
+export function streamUrl(ver, url) {
+  return new URL(`__stream/${encodeURIComponent(ver.id)}?src=${encodeURIComponent(url)}&size=${ver.size || 0}`, document.baseURI).href;
+}
+export const streamBus = ('BroadcastChannel' in window) ? new BroadcastChannel('rh-stream') : null;

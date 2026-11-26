@@ -216,6 +216,8 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 .rv-strip { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--sh) - 6px); border-radius: 4px; background: var(--line); display: block; pointer-events: none; }
 .rv-tl:not(.has-strip) .rv-strip { display: none; }
 .rv-tl-track { position: absolute; left: 0; right: 0; top: calc(18px + var(--sh)); height: 5px; background: var(--line); border-radius: 3px; }
+.rv-tl-load { position: absolute; left: 0; top: calc(18px + var(--sh)); height: 5px; width: 0; background: color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 3px; pointer-events: none; transition: width .25s linear; }
+.rv-watch .rv-tl-load { background: rgba(255,255,255,.45); }
 .rv-tl-prog { position: absolute; left: 0; top: calc(18px + var(--sh)); height: 5px; background: var(--blue); border-radius: 3px; pointer-events: none; }
 .rv-tl-head { position: absolute; top: calc(12px + var(--sh)); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--blue); pointer-events: none; }
 .rv-tl-marks { position: absolute; left: 0; right: 0; bottom: 0; top: var(--sh); }
