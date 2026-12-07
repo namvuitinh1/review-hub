@@ -7,6 +7,7 @@ const base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
 const clientLink = (token) => base + '?p=' + encodeURIComponent(token);
 let filter = 'all';
 let data = null;
+let showHidden = false;   // mở/đóng khu "Dự án đã ẩn"
 const collapsed = new Set(JSON.parse(store.get('rh-collapsed') || '[]'));
 
 function header(right) {
@@ -53,9 +54,10 @@ async function copy(text) {
 }
 
 function render() {
-  const totalVideos = data.reduce((s, p) => s + p.videos.length, 0);
-  const totalVers = data.reduce((s, p) => s + p.videos.reduce((a, v) => a + v.versions.length, 0), 0);
-  const projects = data.filter(p => {
+  const shown = data.filter(p => !p.hidden), hidden = data.filter(p => p.hidden);
+  const totalVideos = shown.reduce((s, p) => s + p.videos.length, 0);
+  const totalVers = shown.reduce((s, p) => s + p.videos.reduce((a, v) => a + v.versions.length, 0), 0);
+  const projects = shown.filter(p => {
     const open = p.videos.reduce((s, v) => s + v.counts.open, 0);
     if (filter === 'open') return open > 0;
     if (filter === 'clean') return open === 0;
@@ -70,10 +72,25 @@ function render() {
     h('main', { class: 'rh-main wide' },
       h('div', { class: 'ad-hero' },
         h('div', {},
-          h('p', { class: 'rh-kicker' }, `${data.length} dự án · ${totalVideos} video · ${totalVers} phiên bản`),
+          h('p', { class: 'rh-kicker' }, `${shown.length} dự án · ${totalVideos} video · ${totalVers} phiên bản` + (hidden.length ? ` · ${hidden.length} đã ẩn` : '')),
           h('h1', { class: 'rh-h1' }, 'Tất cả ', h('mark', {}, 'dự án'))),
         h('div', { class: 'rh-row wrap' }, filt('all', 'Tất cả'), filt('open', 'Có nhận xét chưa xử lý'), filt('clean', 'Đã xử lý hết'))),
-      projects.length ? projects.map(projectBlock) : h('p', { class: 'rh-lead' }, 'Không có dự án nào. Tạo thư mục con trong thư mục mẹ trên Drive rồi bấm "Đồng bộ lại".'))));
+      projects.length ? projects.map(projectBlock) : h('p', { class: 'rh-lead' }, shown.length ? 'Không có dự án nào khớp bộ lọc.' : 'Không có dự án nào. Tạo thư mục con trong thư mục mẹ trên Drive rồi bấm "Đồng bộ lại".'),
+      hidden.length ? h('section', { class: 'ad-hidden' },
+        h('button', { class: 'ad-hidden-head', 'aria-expanded': String(showHidden), onclick: () => { showHidden = !showHidden; render(); } },
+          h('span', { class: 'chev', html: icon('chev', 16) }), `Dự án đã ẩn (${hidden.length})`),
+        showHidden ? h('div', { class: 'ad-hidden-list' }, hidden.map(p => h('div', { class: 'ad-hidden-row' },
+          h('span', { class: 'ad-hidden-name' }, p.name),
+          h('span', { class: 'rh-note' }, `${p.videos.length} video`),
+          h('span', { class: 'grow' }),
+          h('button', { class: 'rh-btn sm ghost', onclick: () => setHidden(p, false), html: icon('eye', 15) + ' Hiện lại' })))) : null) : null)));
+}
+
+// Ẩn dự án chỉ dọn gọn trang quản lý: link khách vẫn mở bình thường, không xoá gì trên Drive.
+async function setHidden(p, v) {
+  p.hidden = v; render();
+  try { await api.setHidden(p.token, v); toast(v ? `Đã ẩn "${p.name}"` : `Đã hiện lại "${p.name}"`, 'ok'); }
+  catch (err) { p.hidden = !v; render(); toast('Không lưu được: ' + (err.code || err.message), 'err'); }
 }
 
 function projectBlock(p) {
@@ -89,7 +106,8 @@ function projectBlock(p) {
       h('span', { class: 'grow' }),
       h('span', { class: 'rh-note rh-hide-sm' }, 'Link khách: …?p=', h('b', {}, p.token)),
       h('button', { class: 'rh-btn primary', onclick: () => copy(link), html: icon('copy', 15) + ' Copy link khách' }),
-      h('a', { class: 'rh-btn ghost', href: link, target: '_blank', rel: 'noopener' }, 'Xem như khách')),
+      h('a', { class: 'rh-btn ghost', href: link, target: '_blank', rel: 'noopener' }, 'Xem như khách'),
+      h('button', { class: 'rh-btn ghost ad-hide-btn', title: 'Ẩn dự án khỏi trang quản lý (khách vẫn xem được)', 'aria-label': 'Ẩn dự án ' + p.name, onclick: () => setHidden(p, true), html: icon('eyeoff', 16) + '<span class="rh-hide-sm"> Ẩn</span>' })),
     isCol ? null : h('div', { class: 'ad-rows' }, p.videos.map(v => videoRow(p, v))));
 }
 

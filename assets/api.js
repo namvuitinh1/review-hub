@@ -140,7 +140,15 @@ const remote = {
       const counts = countComments(all.filter(c => c.token === p.token));
       p.videos.forEach(v => { v.counts = counts[v.id] || { open: 0, total: 0, last: null }; });
     });
+    // trạng thái ẩn dự án (chỉ ảnh hưởng trang quản lý), lưu ở projects/{token}/notes/_admin
+    await Promise.all(projects.map(async p => {
+      try { const d = await f.fs.getDoc(f.fs.doc(f.db, 'projects', p.token, 'notes', '_admin')); p.hidden = !!(d.exists() && d.data().hidden); } catch { p.hidden = false; }
+    }));
     return projects;
+  },
+  async setHidden(token, hidden) {
+    const f = await firebase();
+    await f.fs.setDoc(f.fs.doc(f.db, 'projects', token, 'notes', '_admin'), { hidden: !!hidden, updatedAt: Date.now() }, { merge: true });
   },
   // Báo "tôi đang xem video này" mỗi 25 giây và theo dõi những ai đang xem cùng. Trả về hàm dừng.
   presence(token, videoId, info, cb) {
@@ -318,8 +326,9 @@ const demo = {
   async admin(pw) {
     await wait(); if (!pw) throw new Error('Sai mật khẩu quản lý');
     const db = load();
-    return db.projects.map(p => ({ name: p.name, token: p.token, videos: withMeta(db, p) }));
+    return db.projects.map(p => ({ name: p.name, token: p.token, videos: withMeta(db, p), hidden: !!(db.hidden || {})[p.token] }));
   },
+  async setHidden(token, hidden) { const db = load(); db.hidden = db.hidden || {}; db.hidden[token] = !!hidden; save(db); },
   videoUrl(v) { return new URL(v.src, location.href).href; },
   thumbUrl(v) { return v.thumb || ''; },
   reset() { localStorage.removeItem(DKEY); localStorage.removeItem('rh-demo-v1'); }

@@ -324,6 +324,15 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 .rv-dl-btn:hover { background: #C0241A; border-color: #C0241A; }
 .rv-dl-btn:disabled { opacity: .85; cursor: progress; }
 
+/* ---------- dự án đã ẩn (trang quản lý) ---------- */
+.ad-hidden { margin-top: 48px; border-top: 1px solid var(--line-2); padding-top: 16px; }
+.ad-hidden-head { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; font: var(--t-ui-b); color: var(--ink-2); cursor: pointer; }
+.ad-hidden-head .chev { display: inline-flex; transition: transform .2s; }
+.ad-hidden-head[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.ad-hidden-list { display: flex; flex-direction: column; }
+.ad-hidden-row { display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ad-hidden-name { font: var(--t-name); color: var(--ink-2); }
+
 /* ---------- so sánh phiên bản ---------- */
 .rv-cmp-btn[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .rv.is-admin .rv-cmp-btn:not([aria-pressed="true"]) { background: transparent; border-color: rgba(255,255,255,.3); color: #fff; }
