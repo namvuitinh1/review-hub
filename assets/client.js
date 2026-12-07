@@ -1,7 +1,7 @@
 // Trang khách: ?p=MÃ_DỰ_ÁN  → danh sách video;  &v=VIDEO&ver=SỐ → màn hình review.
-import { api, DEMO } from './api.js';
-import { swReady, brand, h, icon, ago, initials, toast, me, askName, store, adminPw, themeToggle } from './ui.js';
-import { mountReview } from './review.js';
+import { api, DEMO } from './api.js?v=202612070943';
+import { swReady, brand, h, icon, ago, initials, toast, me, askName, store, adminPw, themeToggle } from './ui.js?v=202612070943';
+import { mountReview } from './review.js?v=202612070943';
 
 const app = document.getElementById('app');
 let current = null;   // màn hình review đang mở

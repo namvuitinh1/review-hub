@@ -1,7 +1,7 @@
 // So sánh 2 phiên bản cạnh nhau.
 // Mỗi bên có thanh tua riêng. Bấm "Khoá" thì hai bên chạy cùng nhau và GIỮ NGUYÊN độ lệch lúc khoá
 // (vì đổi voice / dời hiệu ứng làm 2 bản dài ngắn khác nhau, không thể ép cùng một giây).
-import { h, icon, fmtTime, videoFps, fmtMeta } from './ui.js';
+import { h, icon, fmtTime, videoFps, fmtMeta } from './ui.js?v=202612070943';
 
 export function mountCompare(host, o) {
   // o: { versions, a, b, getUrl(ver, onProg) -> Promise<url>, comments(verId) -> [], shapeSvg, FPS, onClose }
