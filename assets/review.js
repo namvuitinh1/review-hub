@@ -21,7 +21,7 @@ export function mountReview(root, ctx) {
     vi: ctx.verIndex ?? versions.length - 1,
     comments: [], tool: 'cursor', color: COLORS[0], width: 4,
     draft: null, sel: null, filter: 'open', live: null,
-    editReply: null, replyTo: null, showOld: false, dur: 0, busy: false,
+    editReply: null, replyTo: null, replyMention: null, openReplies: new Set(), showOld: false, dur: 0, busy: false,
     notes: {}, editNote: false
   };
   const ADMIN = !!ctx.isAdmin;
@@ -447,9 +447,24 @@ export function mountReview(root, ctx) {
     if (!text.trim()) { input.focus(); return; }
     if (!(await ensureName())) return;
     try {
-      const c = await api.addComment({ token: ctx.token, videoId: ctx.video.id, fileId: parent.fileId, parentId: parent.id, t: null, x: null, y: null, shapes: [], text: text.trim(), author: myName(), authorId: me().uid, pw });
-      (S.comments.some(x => x.id === c.id) || S.comments.push(c)); S.replyTo = null; renderList();
+      const mention = S.replyMention && S.replyMention !== myName() ? S.replyMention : null;
+      const c = await api.addComment({ token: ctx.token, videoId: ctx.video.id, fileId: parent.fileId, parentId: parent.id, t: null, x: null, y: null, shapes: [], text: text.trim(), author: myName(), authorId: me().uid, pw, mention });
+      (S.comments.some(x => x.id === c.id) || S.comments.push(c)); S.replyTo = null; S.replyMention = null; S.openReplies.add(parent.id); renderList();
     } catch (err) { toast(err.message, 'err'); }
+  }
+  // Thả tim kiểu Instagram: đổi ngay trên màn hình, lỗi thì trả lại như cũ
+  async function toggleLike(c) {
+    const uid = me().uid, on = !(c.likes || []).includes(uid);
+    const set = (likes) => { S.comments = S.comments.map(x => x.id === c.id ? { ...x, likes } : x); renderList(); };
+    const before = c.likes || [];
+    set(on ? [...before, uid] : before.filter(x => x !== uid));
+    try { await api.toggleLike({ token: ctx.token, id: c.id, on, uid }); }
+    catch (err) { set(before); toast('Không thả tim được: ' + (err.code || err.message), 'err'); }
+  }
+  function likeBtn(c) {
+    const n = (c.likes || []).length, on = (c.likes || []).includes(me().uid);
+    return h('button', { class: 'rv-like' + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'Bỏ tim' : 'Thả tim',
+      'aria-label': (on ? 'Bỏ tim' : 'Thả tim') + (n ? ` (${n})` : ''), onclick: (e) => { e.stopPropagation(); toggleLike(c); }, html: icon('heart', 16) + (n ? `<span>${n}</span>` : '') });
   }
   async function saveReplyEdit(r, text) {
     try {
@@ -647,9 +662,11 @@ export function mountReview(root, ctx) {
     const hasDrawing = (c.shapes || []).length > 0;
     const isEditing = S.draft && S.draft.editId === c.id;
     const replies = repliesOf(c.id);
+    const openReply = (mention) => { S.replyTo = c.id; S.replyMention = mention || null; S.openReplies.add(c.id); renderList(); };
     const actions = h('div', { class: 'rv-c-act' },
+      likeBtn(c),
       hasDrawing ? h('span', { class: 'rv-badge', html: icon('pen', 13) + ' Có hình vẽ' }) : null,
-      !readonly ? h('button', { class: 'link', onclick: (e) => { e.stopPropagation(); S.replyTo = S.replyTo === c.id ? null : c.id; renderList(); } }, 'Trả lời') : null,
+      !readonly ? h('button', { class: 'link', onclick: (e) => { e.stopPropagation(); S.replyTo === c.id && !S.replyMention ? (S.replyTo = null, renderList()) : openReply(null); } }, 'Trả lời') : null,
       !readonly && mine(c) ? h('button', { class: 'link', onclick: (e) => { e.stopPropagation(); editComment(c); } }, 'Sửa') : null,
       (mine(c) || ctx.isAdmin) ? h('button', { class: 'link danger', onclick: (e) => { e.stopPropagation(); removeComment(c); } }, 'Xoá') : null,
       h('span', { class: 'grow' }),
@@ -664,21 +681,31 @@ export function mountReview(root, ctx) {
             h('button', { class: 'rh-btn ghost sm', onclick: () => { S.editReply = null; renderList(); } }, 'Huỷ'),
             h('button', { class: 'rh-btn primary sm', onclick: () => saveReplyEdit(r, ta.value) }, 'Lưu')));
       }
-      return h('div', { class: 'rv-reply' },
-        h('div', { class: 'rv-reply-top' }, h('b', {}, r.author), r.staff ? h('span', { class: 'rv-staff' }, 'Bên dựng') : null, h('span', { class: 'rv-ago' }, ago(r.createdAt) + (r.updatedAt - r.createdAt > 2000 ? ' · đã sửa' : '')),
-          h('span', { class: 'grow' }),
-          mine(r) ? h('button', { class: 'link', onclick: (e) => { e.stopPropagation(); S.editReply = r.id; renderList(); } }, 'Sửa') : null,
-          (mine(r) || ctx.isAdmin) ? h('button', { class: 'link danger', onclick: (e) => { e.stopPropagation(); removeComment(r); } }, 'Xoá') : null),
-        h('p', {}, r.text));
+      // kiểu Instagram: tên đậm + nội dung trên cùng một dòng, bên dưới là giờ · Trả lời · Sửa · Xoá, tim ở bên phải
+      return h('div', { class: 'rv-reply', onclick: (e) => e.stopPropagation() },
+        h('span', { class: 'rh-ava sm' }, initials(r.author)),
+        h('div', { class: 'rv-reply-body' },
+          h('p', {}, h('b', {}, r.author + (mine(r) ? ' (bạn)' : '')), r.staff ? h('span', { class: 'rv-staff' }, 'Bên dựng') : null, ' ',
+            r.mention ? h('span', { class: 'rv-mention' }, '@' + r.mention + ' ') : null, r.text),
+          h('div', { class: 'rv-reply-meta' },
+            h('span', { class: 'rv-ago' }, ago(r.createdAt) + (r.updatedAt - r.createdAt > 2000 ? ' · đã sửa' : '')),
+            !readonly ? h('button', { class: 'link', onclick: () => openReply(r.author) }, 'Trả lời') : null,
+            !readonly && mine(r) ? h('button', { class: 'link', onclick: () => { S.editReply = r.id; renderList(); } }, 'Sửa') : null,
+            (mine(r) || ctx.isAdmin) ? h('button', { class: 'link danger', onclick: () => removeComment(r) }, 'Xoá') : null)),
+        likeBtn(r));
     });
+    // nhiều hơn 2 câu trả lời thì gói lại, bấm "Xem N câu trả lời" mới mở
+    const folded = replies.length > 2 && !S.openReplies.has(c.id) && S.replyTo !== c.id;
+    const foldBtn = replies.length > 2 ? h('button', { class: 'rv-fold', onclick: (e) => { e.stopPropagation(); folded ? S.openReplies.add(c.id) : S.openReplies.delete(c.id); renderList(); } },
+      folded ? `Xem ${replies.length} câu trả lời` : 'Ẩn câu trả lời') : null;
 
     let replyBox = null;
     if (S.replyTo === c.id) {
-      const ta = h('textarea', { rows: '2', placeholder: 'Viết trả lời…', 'aria-label': 'Trả lời nhận xét #' + c.n, 'data-autofocus': '1' });
+      const ta = h('textarea', { rows: '2', placeholder: S.replyMention ? `Trả lời @${S.replyMention}…` : 'Viết trả lời…', 'aria-label': 'Trả lời nhận xét #' + c.n, 'data-autofocus': '1' });
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendReply(c, ta.value, ta); } });
       replyBox = h('div', { class: 'rv-reply editing', onclick: (e) => e.stopPropagation() }, ta,
         h('div', { class: 'rv-quick-row' }, h('span', { class: 'grow' }),
-          h('button', { class: 'rh-btn ghost sm', onclick: () => { S.replyTo = null; renderList(); } }, 'Huỷ'),
+          h('button', { class: 'rh-btn ghost sm', onclick: () => { S.replyTo = null; S.replyMention = null; renderList(); } }, 'Huỷ'),
           h('button', { class: 'rh-btn primary sm', onclick: () => sendReply(c, ta.value, ta) }, 'Gửi')));
     }
 
@@ -692,7 +719,7 @@ export function mountReview(root, ctx) {
         h('span', { class: 'grow' }),
         h('button', { class: 'rv-tc', onclick: (e) => { e.stopPropagation(); select(c.id, false); } }, `#${c.n}` + (c.t != null ? ' · ' + fmtTime(c.t) : ' · chung'))),
       isEditing ? h('p', { class: 'rv-c-text muted' }, 'Đang sửa trên khung hình…') : h('p', { class: 'rv-c-text' }, c.text || '(chỉ có hình vẽ)'),
-      actions, repEls, replyBox);
+      actions, foldBtn && folded ? foldBtn : null, folded ? null : repEls, foldBtn && !folded ? foldBtn : null, replyBox);
   }
 
   function renderList() {

@@ -95,6 +95,7 @@ const remote = {
     const data = { token: d.token, videoId: d.videoId, fileId: d.fileId, parentId: d.parentId || null, n: d.n || 0,
       t: d.t ?? null, x: d.x ?? null, y: d.y ?? null, shapes: JSON.stringify(d.shapes || []), text: d.text || '',
       author: d.author || '', authorId: u.uid, done: false, staff: isAdminUser(u), createdAt: now, updatedAt: now };
+    if (d.mention) data.mention = String(d.mention).slice(0, 60);   // trả lời một câu trả lời: hiện @Tên
     const ref = await f.fs.addDoc(commentsCol(f, d.token), data);
     return { ...data, id: ref.id, shapes: d.shapes || [] };
   },
@@ -109,6 +110,12 @@ const remote = {
     await ensureUser(); const f = await firebase();
     await f.fs.deleteDoc(f.fs.doc(f.db, 'projects', d.token, 'comments', d.id));
     return { deleted: d.id };
+  },
+  // Thả tim: mỗi người chỉ thêm / bỏ đúng uid của mình trong mảng likes (luật Firestore kiểm tra)
+  async toggleLike(d) {
+    const u = await ensureUser(); const f = await firebase();
+    const ref = f.fs.doc(f.db, 'projects', d.token, 'comments', d.id);
+    await f.fs.updateDoc(ref, { likes: d.on ? f.fs.arrayUnion(u.uid) : f.fs.arrayRemove(u.uid) });
   },
   async setDone(d) {
     const f = await firebase(); const ref = f.fs.doc(f.db, 'projects', d.token, 'comments', d.id);
@@ -221,7 +228,10 @@ function seed() {
       shapes: [{ type: 'ellipse', color: '#FFD43B', w: 4, pts: [[0.12, 0.6], [0.5, 0.8]] }] }),
     mk({ token: 'demo', videoId: 'vid-gt', fileId: 'v2', n: 2, t: 7.4, x: 0.7, y: 0.35, text: 'Nhạc nền đoạn này lớn quá, lấn giọng đọc.', author: 'Anh Tuấn', authorId: 'demo-tuan' })
   ];
-  comments.push(mk({ token: 'demo', videoId: 'vid-gt', fileId: 'v2', parentId: comments[3].id, text: 'Đã giảm 4 dB, anh xem lại giúp em.', author: 'Nam', authorId: 'demo-nam', staff: true, createdAt: now - 3000000, updatedAt: now - 3000000 }));
+  comments.push(mk({ token: 'demo', videoId: 'vid-gt', fileId: 'v2', parentId: comments[3].id, text: 'Đã giảm 4 dB, anh xem lại giúp em.', author: 'Nam', authorId: 'demo-nam', staff: true, createdAt: now - 3000000, updatedAt: now - 3000000, likes: ['demo-tuan'] }));
+  comments.push(mk({ token: 'demo', videoId: 'vid-gt', fileId: 'v2', parentId: comments[3].id, text: 'Ok, nghe ổn rồi. Đoạn cuối còn hơi to.', author: 'Anh Tuấn', authorId: 'demo-tuan', mention: 'Nam', createdAt: now - 2400000, updatedAt: now - 2400000 }));
+  comments.push(mk({ token: 'demo', videoId: 'vid-gt', fileId: 'v2', parentId: comments[3].id, text: 'Mình thấy giọng đọc giờ rõ hơn hẳn.', author: 'Chị Hạnh', authorId: 'demo-hanh', createdAt: now - 1800000, updatedAt: now - 1800000, likes: ['demo-tuan', 'demo-nam'] }));
+  comments[3].likes = ['demo-hanh'];
   const notes = { 'demo|v2': { note: 'Bản v2: đổi chữ tiêu đề to hơn, thay khối màu theo góp ý của chị Hạnh, giảm nhạc nền 4 dB.', updatedAt: now - 3600000 } };
   return { projects, comments, notes };
 }
@@ -304,7 +314,7 @@ const demo = {
     if (!d.parentId) { db.comments.forEach(c => { if (c.token === d.token && c.fileId === d.fileId && !c.parentId) n = Math.max(n, c.n || 0); }); n++; }
     if (d.n) n = Math.max(n, d.n);
     const now = Date.now();
-    const c = { id: Math.random().toString(36).slice(2), token: d.token, videoId: d.videoId, fileId: d.fileId, parentId: d.parentId || null, n, t: d.t ?? null, x: d.x ?? null, y: d.y ?? null, shapes: d.shapes || [], text: d.text || '', author: d.author, authorId: d.authorId, done: false, createdAt: now, updatedAt: now, deleted: false, staff: isAdminPw(d.pw) };
+    const c = { id: Math.random().toString(36).slice(2), token: d.token, videoId: d.videoId, fileId: d.fileId, parentId: d.parentId || null, n, t: d.t ?? null, x: d.x ?? null, y: d.y ?? null, shapes: d.shapes || [], text: d.text || '', author: d.author, authorId: d.authorId, done: false, createdAt: now, updatedAt: now, deleted: false, staff: isAdminPw(d.pw), mention: d.mention || undefined, likes: [] };
     db.comments.push(c); save(db); return clone(c);
   },
   async editComment(d) {
@@ -317,6 +327,10 @@ const demo = {
     await wait(); const db = load(); const c = find(db, d);
     if (c.authorId !== d.authorId && !isAdminPw(d.pw)) throw new Error('Chỉ người viết mới xoá được nhận xét này');
     c.deleted = true; save(db); return { deleted: d.id };
+  },
+  async toggleLike(d) {
+    await wait(30); const db = load(); const c = find(db, d); const uid = d.uid || 'me';
+    c.likes = (c.likes || []).filter(x => x !== uid); if (d.on) c.likes.push(uid); save(db); return clone(c);
   },
   async setDone(d) {
     await wait(); if (!isAdminPw(d.pw)) throw new Error('Chỉ bên dựng mới đánh dấu đã sửa');

@@ -15,6 +15,17 @@ service cloud.firestore {
         && d.videoId is string && d.fileId is string;
     }
 
+    // Thả tim: ai cũng được, nhưng chỉ đổi mảng likes và chỉ thêm / bỏ đúng uid của chính mình.
+    function likeOnly() {
+      let before = resource.data.get('likes', []).toSet();
+      let after = request.resource.data.get('likes', []).toSet();
+      return signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && request.resource.data.likes is list && request.resource.data.likes.size() <= 500
+        && after.difference(before).hasOnly([request.auth.uid])
+        && before.difference(after).hasOnly([request.auth.uid]);
+    }
+
     // Không ai liệt kê được danh sách dự án.
     match /projects/{token} {
       allow read, write: if false;
@@ -32,7 +43,8 @@ service cloud.firestore {
         allow update: if isAdmin() || (signedIn()
           && resource.data.authorId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'shapes', 'x', 'y', 't', 'updatedAt'])
-          && validComment(request.resource.data));
+          && validComment(request.resource.data))
+          || likeOnly();
         allow delete: if isAdmin() || (signedIn() && resource.data.authorId == request.auth.uid);
       }
 

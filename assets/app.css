@@ -265,10 +265,27 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 .rv-badge { display: inline-flex; align-items: center; gap: 5px; color: var(--red); font-weight: 700; }
 .rv-check { display: inline-flex; align-items: center; gap: 6px; font: var(--t-ui); min-height: 32px; cursor: pointer; }
 .rv-check input { width: 18px; height: 18px; accent-color: var(--blue); }
-.rv-reply { margin-left: 16px; padding: 8px 0 4px 12px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 4px; cursor: default; }
-.rv-reply-top { display: flex; align-items: center; gap: 8px; font: var(--t-ui); }
-.rv-reply p { margin: 0; font: var(--t-reply); white-space: pre-wrap; overflow-wrap: anywhere; }
-.rv-reply.editing { gap: 8px; }
+.rv-reply { margin-left: 40px; padding: 8px 0 0; display: flex; align-items: flex-start; gap: 8px; cursor: default; }
+.rh-ava.sm { width: 24px; height: 24px; flex-basis: 24px; font-size: 10px; margin-top: 2px; }
+.rv-reply-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rv-reply-body p { margin: 0; font: var(--t-reply); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-reply-body p b { font-weight: 700; margin-right: 4px; }
+.rv-reply-body .rv-staff { margin-right: 4px; vertical-align: 1px; }
+.rv-mention { color: var(--blue); font-weight: 600; }
+.rv-reply-meta { display: flex; align-items: center; gap: 16px; font: var(--t-ui); color: var(--ink-2); }
+.rv-reply-meta .link { font-weight: 600; }
+.rv-like { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; padding: 4px; margin: -4px 0; border: 0; background: none; color: var(--ink-2); font: var(--t-ui); cursor: pointer; border-radius: 8px; }
+.rv-like svg { fill: none; stroke: currentColor; stroke-width: 1.8; transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
+.rv-like:hover { color: var(--ink); }
+.rv-like.on { color: #E8243C; }
+.rv-like.on svg { fill: currentColor; transform: scale(1.12); }
+.rv-like:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.rv-reply .rv-like { margin-top: 2px; }
+.rv-fold { margin: 8px 0 0 40px; padding: 0; border: 0; background: none; font: var(--t-ui); font-weight: 600; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
+.rv-fold::before { content: ''; width: 24px; height: 1px; background: currentColor; opacity: .5; }
+.rv-fold:hover { color: var(--ink); }
+.rv-reply.editing { display: flex; flex-direction: column; align-items: stretch; margin-left: 40px; }
+
 .rv-old { padding: 0 24px; }
 .rv-old-btn { width: 100%; display: flex; align-items: center; gap: 8px; background: var(--soft); border: 0; border-radius: 4px; padding: 12px 16px; margin: 8px 0; font: var(--t-ui); color: var(--ink-2); text-align: left; min-height: 44px; }
 .rv-old-btn b { color: var(--ink); }
