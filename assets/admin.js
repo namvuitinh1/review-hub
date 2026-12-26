@@ -1,6 +1,6 @@
 // Trang quản lý: chỉ người có mật khẩu.
-import { api, DEMO } from './api.js?v=202612261054';
-import { swReady, brand, h, icon, ago, toast, store, themeToggle } from './ui.js?v=202612261054';
+import { api, DEMO } from './api.js?v=202612261212';
+import { swReady, brand, h, icon, ago, toast, store, themeToggle } from './ui.js?v=202612261212';
 
 const app = document.getElementById('app');
 const base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');

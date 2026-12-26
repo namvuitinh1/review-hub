@@ -377,6 +377,16 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 .rv-note textarea { width: 100%; font: var(--t-read); border: 0; border-bottom: 2px solid var(--ink); background: transparent; resize: vertical; padding: 4px 0 6px; }
 .rv-note textarea:focus { outline: none; border-color: var(--blue); }
 .rv-note .rv-quick-row { flex-wrap: wrap; }
+/* có ghi chú: khối xanh đặc, chữ trắng to, nhìn vào là thấy */
+.rv-note.lit { background: var(--blue); color: #fff; padding: 16px 20px 20px; gap: 8px; box-shadow: 0 8px 24px rgba(27,86,248,.32), 0 2px 6px rgba(27,86,248,.24); position: relative; overflow: hidden; }
+.rv-note.lit::after { content: ''; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 70%); pointer-events: none; }
+.rv-note.lit .rv-note-head b { color: #fff; font-size: var(--fs-16); }
+.rv-note.lit .rv-ago { color: rgba(255,255,255,.75); }
+.rv-note.lit .rv-note-head .link { color: #fff; text-decoration-color: rgba(255,255,255,.6); }
+.rv-note.lit .rv-note-text { font-size: 20px; line-height: 1.45; color: #fff; }
+.rv-note-ic { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #1B56F8; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; }
+.rv-note-ic svg { width: 14px; height: 14px; }
+.rv.is-admin .rv-note.lit, [data-theme="dark"] .rv-note.lit { background: #1B56F8; }
 .rv-staff { display: inline-block; margin-left: 6px; font: var(--t-label); background: var(--blue); color: #fff; padding: 2px 6px; border-radius: 4px; vertical-align: 2px; }
 
 /* ---------- giao diện quản trị ---------- */

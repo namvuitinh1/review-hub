@@ -1,7 +1,7 @@
 // Màn hình review: phát video, ghim nhận xét lên khung hình, vẽ, sửa/xoá, phiên bản.
-import { api, cfg } from './api.js?v=202612261054';
-import { mountCompare } from './compare.js?v=202612261054';
-import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612261054';
+import { api, cfg } from './api.js?v=202612261212';
+import { mountCompare } from './compare.js?v=202612261212';
+import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612261212';
 
 const COLORS = ['#FFD43B', '#D92B1F', '#1B56F8', '#FFFFFF', '#111014'];
 const TOOLS = [
@@ -762,10 +762,11 @@ export function mountReview(root, ctx) {
     const vLabel = 'v' + (S.vi + 1);
     const n = S.notes[cur().id];
     const text = n ? n.note : '';
+    noteEl.classList.toggle('lit', !!text && !(ADMIN && S.editNote));   // có ghi chú: khối xanh nổi bật
     if (!ADMIN) {
       noteEl.hidden = !text;
       if (text) noteEl.replaceChildren(
-        h('div', { class: 'rv-note-head' }, h('b', {}, 'Ghi chú ' + vLabel), h('span', { class: 'rv-ago' }, 'từ bên dựng · ' + ago(n.updatedAt))),
+        h('div', { class: 'rv-note-head' }, h('span', { class: 'rv-note-ic', html: icon('pen', 14) }), h('b', {}, 'Bản ' + vLabel + ' đã sửa'), h('span', { class: 'rv-ago' }, 'từ bên dựng · ' + ago(n.updatedAt))),
         h('p', { class: 'rv-note-text' }, text));
       return;
     }
@@ -791,7 +792,7 @@ export function mountReview(root, ctx) {
       return;
     }
     noteEl.replaceChildren(
-      h('div', { class: 'rv-note-head' }, h('b', {}, 'Ghi chú ' + vLabel), h('span', { class: 'rv-ago' }, text ? 'khách xem được · ' + ago(n.updatedAt) : 'khách xem được'),
+      h('div', { class: 'rv-note-head' }, text ? h('span', { class: 'rv-note-ic', html: icon('pen', 14) }) : null, h('b', {}, text ? 'Bản ' + vLabel + ' đã sửa' : 'Ghi chú ' + vLabel), h('span', { class: 'rv-ago' }, text ? 'khách xem được · ' + ago(n.updatedAt) : 'khách xem được'),
         h('span', { class: 'grow' }),
         h('button', { class: 'link', onclick: () => { S.editNote = true; renderNote(); } }, text ? 'Sửa' : 'Viết ghi chú')),
       text ? h('p', { class: 'rv-note-text' }, text) : h('p', { class: 'rv-note-text muted' }, 'Chưa có ghi chú cho bản này.'));
