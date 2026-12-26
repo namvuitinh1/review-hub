@@ -1,7 +1,7 @@
 // Màn hình review: phát video, ghim nhận xét lên khung hình, vẽ, sửa/xoá, phiên bản.
-import { api, cfg } from './api.js?v=202612070943';
-import { mountCompare } from './compare.js?v=202612070943';
-import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612070943';
+import { api, cfg } from './api.js?v=202612261054';
+import { mountCompare } from './compare.js?v=202612261054';
+import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612261054';
 
 const COLORS = ['#FFD43B', '#D92B1F', '#1B56F8', '#FFFFFF', '#111014'];
 const TOOLS = [
