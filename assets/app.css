@@ -392,7 +392,8 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 
 
 /* ---------- người đang xem ---------- */
-.rv-viewers { display: flex; align-items: center; gap: 8px; font: var(--t-ui); white-space: nowrap; }
+.rv-viewers { display: flex; align-items: center; gap: 8px; font: var(--t-ui); white-space: nowrap; cursor: default; min-width: 0; }
+.rv-viewers-n { overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 .rv-viewers-stack { display: flex; }
 .rv-ava-felt { width: 34px; height: 34px; border-radius: 50%; margin-left: -10px; display: inline-flex; align-items: center; justify-content: center; background: var(--soft); font: var(--t-label); box-shadow: 0 0 0 2px var(--paper); overflow: hidden; }
 .rv-ava-felt:first-child { margin-left: 0; }

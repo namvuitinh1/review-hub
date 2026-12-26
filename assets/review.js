@@ -127,18 +127,22 @@ export function mountReview(root, ctx) {
       'aria-pressed': String(i === S.vi), title: v.name,
       onclick: () => switchVersion(i)
     }, `v${i + 1}` + (i === versions.length - 1 ? ' · mới' : ''))));
-  const viewersEl = h('div', { class: 'rv-viewers', hidden: true, role: 'status', 'aria-live': 'polite' });
+  const viewersEl = h('div', { class: 'rv-viewers', hidden: true, role: 'status', 'aria-live': 'polite', onclick: () => viewersEl.title && toast(viewersEl.title) });   // điện thoại không có tooltip: chạm để xem tên
   function renderViewers(list) {
     const uniq = []; const seen = new Set();
     list.forEach(p => { if (!seen.has(p.uid)) { seen.add(p.uid); uniq.push(p); } });
     if (!uniq.length) { viewersEl.hidden = true; return; }
     viewersEl.hidden = false;
-    // Chỉ quản trị thấy tên; khách chỉ thấy con vật.
-    const label = p => p.uid === me().uid ? 'Bạn' : ADMIN ? (p.name || animalOf(p.uid).name + ' ẩn danh') + (p.admin ? ' (bên dựng)' : '') : animalOf(p.uid).name;
-    viewersEl.title = 'Đang xem: ' + uniq.map(label).join(', ');
+    // Ai cũng thấy tên người đang xem cùng; người chưa đặt tên thì ghi "Khách chưa đặt tên" (ảnh vẫn là con vật).
+    const label = p => p.uid === me().uid ? 'Bạn' : (p.name || 'Khách chưa đặt tên') + (p.admin ? ' (bên dựng)' : '');
+    // bạn đứng cuối danh sách tên, người khác lên trước
+    const order = [...uniq.filter(p => p.uid !== me().uid), ...uniq.filter(p => p.uid === me().uid)];
+    const names = order.map(label);
+    const shown = names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '');
+    viewersEl.title = 'Đang xem: ' + names.join(', ');
     viewersEl.replaceChildren(
-      h('div', { class: 'rv-viewers-stack', 'aria-hidden': 'true' }, uniq.slice(0, 4).map(p => { const a = animalAvatar(p.uid); a.title = label(p); return a; })),
-      h('span', { class: 'rv-viewers-n' }, h('b', {}, String(uniq.length)), ' đang xem'));
+      h('div', { class: 'rv-viewers-stack', 'aria-hidden': 'true' }, order.slice(0, 4).map(p => { const a = animalAvatar(p.uid); a.title = label(p); return a; })),
+      h('span', { class: 'rv-viewers-n' }, h('b', {}, shown), ' đang xem'));
   }
   const userChip = h('button', { class: 'rh-user', title: 'Đổi tên', onclick: async () => {
     if (ADMIN) { const n = await askName(store.get('rh-admin-name') || '', 'Tên hiển thị của bên dựng', 'rh-admin-name'); if (n) renderUser(); return; }
