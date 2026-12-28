@@ -1,7 +1,7 @@
 // Màn hình review: phát video, ghim nhận xét lên khung hình, vẽ, sửa/xoá, phiên bản.
-import { api, cfg } from './api.js?v=202612261212';
-import { mountCompare } from './compare.js?v=202612261212';
-import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612261212';
+import { api, cfg } from './api.js?v=202612280949';
+import { mountCompare } from './compare.js?v=202612280949';
+import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612280949';
 
 const COLORS = ['#FFD43B', '#D92B1F', '#1B56F8', '#FFFFFF', '#111014'];
 const TOOLS = [
@@ -54,6 +54,23 @@ export function mountReview(root, ctx) {
   const metaEl = h('div', { class: 'rv-meta', 'aria-live': 'polite' });
   const stageBox = h('div', { class: 'rv-stagebox' }, metaEl, stage, loading, quick);
 
+  // Ẩn ghim + nét vẽ trên video để xem cho sạch. Chỉ ẩn trên máy mình, người khác không bị ảnh hưởng.
+  let hideNotes = false;
+  try { hideNotes = localStorage.getItem('rh-hide-notes') === '1'; } catch { }
+  const hideBtn = h('button', { class: 'rv-tool rv-hide-btn', onclick: () => setHideNotes(!hideNotes) });
+  function setHideNotes(v, quiet) {
+    hideNotes = v; stage.classList.toggle('hide-notes', v);
+    hideBtn.setAttribute('aria-pressed', String(v));
+    hideBtn.title = v ? 'Hiện lại nhận xét trên video' : 'Ẩn nhận xét trên video';
+    hideBtn.setAttribute('aria-label', hideBtn.title);
+    hideBtn.innerHTML = icon(v ? 'eyeoff' : 'eye', 20);
+    try { localStorage.setItem('rh-hide-notes', v ? '1' : '0'); } catch { }
+    if (!quiet) toast(v ? 'Đã ẩn nhận xét trên video (chỉ trên máy bạn)' : 'Đã hiện lại nhận xét trên video');
+  }
+  setHideNotes(hideNotes, true);
+  // đang ẩn mà bấm vào video để ghim / vẽ thì tự hiện lại, để thấy mình đang vẽ gì
+  stage.addEventListener('pointerdown', () => { if (hideNotes) setHideNotes(false); }, true);
+
   const toolBtns = {};
   const colorBtns = [];
   const tools = h('div', { class: 'rv-tools', role: 'toolbar', 'aria-label': 'Công cụ' },
@@ -61,7 +78,9 @@ export function mountReview(root, ctx) {
     h('span', { class: 'rv-tools-sep' }),
     COLORS.map(c => { const b = h('button', { class: 'rv-color', title: 'Màu nét', 'aria-label': 'Màu ' + c, 'aria-pressed': String(c === S.color), onclick: () => setColor(c) }, h('span', { style: { background: c } })); colorBtns.push([c, b]); return b; }),
     h('span', { class: 'rv-tools-sep' }),
-    h('button', { class: 'rv-tool', title: 'Hoàn tác nét vẽ (Ctrl+Z)', 'aria-label': 'Hoàn tác', onclick: () => undoShape(), html: icon('undo', 20) }));
+    h('button', { class: 'rv-tool', title: 'Hoàn tác nét vẽ (Ctrl+Z)', 'aria-label': 'Hoàn tác', onclick: () => undoShape(), html: icon('undo', 20) }),
+    h('span', { class: 'rv-tools-sep' }),
+    hideBtn);
 
   /* ---------- điều khiển ---------- */
   const playBtn = h('button', { class: 'rv-play', 'aria-label': 'Phát', onclick: () => togglePlay(), html: icon('play', 20) });
@@ -97,7 +116,8 @@ export function mountReview(root, ctx) {
     h('b', {}, 'Mẹo'), h('span', {}, 'Bấm vào video → gõ nhận xét ngay tại chỗ'),
     h('span', { class: 'rv-tip-k' }, h('kbd', {}, 'Space'), ' phát / dừng'),
     h('span', { class: 'rv-tip-k' }, h('kbd', {}, '← →'), ' từng khung'),
-    h('span', { class: 'rv-tip-k' }, h('kbd', {}, 'P A R E'), ' vẽ'));
+    h('span', { class: 'rv-tip-k' }, h('kbd', {}, 'P A R E'), ' vẽ'),
+    h('span', { class: 'rv-tip-k' }, h('kbd', {}, 'H'), ' ẩn nhận xét'));
 
   /* ---------- cột nhận xét ---------- */
   const listEl = h('div', { class: 'rv-list' });
@@ -1072,6 +1092,7 @@ export function mountReview(root, ctx) {
     if (CMP) { CMP.key(e); return; }
     if (main.classList.contains('rv-watch')) poke();
     if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setHideNotes(!hideNotes); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(video.currentTime - 1) : step(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? seek(video.currentTime + 1) : step(1); }
     else if (e.key === 'Escape') { if (S.draft) cancelDraft(); }

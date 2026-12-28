@@ -177,6 +177,9 @@ kbd { font: var(--t-label); background: var(--white); border: 1px solid var(--li
 .rv-help { font: var(--t-ui-b); }
 .rv-stagewrap { flex: 1 1 auto; min-height: 0; display: flex; gap: 16px; }
 .rv-tools { max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; background: var(--white); border: 1px solid var(--line-2); border-radius: 12px; padding: 8px; align-self: center; }
+.rv-stage.hide-notes .rv-ov, .rv-stage.hide-notes .rv-pins, .rv-stage.hide-notes .rv-label { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+.rv-ov, .rv-pins { transition: opacity .2s; }
+.rv-hide-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
 .rv-tool { width: 44px; height: 44px; border-radius: 4px; border: 0; background: var(--white); display: flex; align-items: center; justify-content: center; color: var(--ink); }
 .rv-tool:hover { background: var(--soft); }
 .rv-tool[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
