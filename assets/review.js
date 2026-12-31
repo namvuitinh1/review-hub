@@ -1,7 +1,7 @@
 // Màn hình review: phát video, ghim nhận xét lên khung hình, vẽ, sửa/xoá, phiên bản.
-import { api, cfg } from './api.js?v=202612280949';
-import { mountCompare } from './compare.js?v=202612280949';
-import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612280949';
+import { api, cfg } from './api.js?v=202612311113';
+import { mountCompare } from './compare.js?v=202612311113';
+import { swReady, streamUrl, streamBus, videoFps, fmtMeta, h, icon, fmtTime, ago, initials, toast, me, askName, adminPw, confirmDialog, store, themeToggle, animalOf, animalAvatar } from './ui.js?v=202612311113';
 
 const COLORS = ['#FFD43B', '#D92B1F', '#1B56F8', '#FFFFFF', '#111014'];
 const TOOLS = [
@@ -188,7 +188,7 @@ export function mountReview(root, ctx) {
 
   /* ---------- tiện ích ---------- */
   async function copyClientLink() {
-    const url = location.href.split('?')[0].replace(/admin\.html$/, '') + '?p=' + encodeURIComponent(ctx.token);
+    const url = new URL('../', import.meta.url).href + '?p=' + encodeURIComponent(ctx.token);   // gốc web, không phụ thuộc trang đang mở
     try { await navigator.clipboard.writeText(url); toast('Đã copy link khách'); } catch { toast('Link khách: ' + url); }
   }
   function renderUser() {

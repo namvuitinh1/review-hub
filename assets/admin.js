@@ -1,9 +1,11 @@
 // Trang quản lý: chỉ người có mật khẩu.
-import { api, DEMO } from './api.js?v=202612280949';
-import { swReady, brand, h, icon, ago, toast, store, themeToggle } from './ui.js?v=202612280949';
+import { api, DEMO } from './api.js?v=202612311113';
+import { swReady, brand, h, icon, ago, toast, store, themeToggle } from './ui.js?v=202612311113';
 
 const app = document.getElementById('app');
-const base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
+// Link khách = thư mục gốc của web (nơi có index.html). Tính từ chỗ đặt file này (assets/admin.js),
+// không tính từ địa chỉ trang, vì GitHub Pages mở được cả /admin.html lẫn /admin (không đuôi) — kiểu sau làm link khách thành link admin.
+const base = new URL('../', import.meta.url).href;
 const clientLink = (token) => base + '?p=' + encodeURIComponent(token);
 let filter = 'all';
 let data = null;
